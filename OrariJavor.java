@@ -19,60 +19,80 @@ public class OrariJavor {
 
     private final List<Aktivitet> aktivitetet = new ArrayList<>();
 
-    public void shto(int dita, int fillimi, int mbarimi, String emri) {
-        if (dita < 0 || dita > 6 || fillimi < 0 || mbarimi > 24 || fillimi >= mbarimi) {
+    private static int neMinuta(String ora) {
+        String[] pjeset = ora.split(":");
+        return Integer.parseInt(pjeset[0]) * 60 + Integer.parseInt(pjeset[1]);
+    }
+
+    private static String neOre(int minuta) {
+        return String.format("%02d:%02d", minuta / 60, minuta % 60);
+    }
+
+    public void shto(int dita, String fillimi, String mbarimi, String emri) {
+        int f = neMinuta(fillimi);
+        int m = neMinuta(mbarimi);
+        if (dita < 0 || dita > 6 || f < 0 || m > 1440 || f >= m) {
             throw new IllegalArgumentException("Dite ose ore e pavlefshme.");
         }
         for (Aktivitet a : aktivitetet) {
-            if (a.dita == dita && fillimi < a.mbarimi && a.fillimi < mbarimi) {
+            if (a.dita == dita && f < a.mbarimi && a.fillimi < m) {
                 throw new IllegalArgumentException("Mbivendosje me: " + a.emri);
             }
         }
-        aktivitetet.add(new Aktivitet(dita, fillimi, mbarimi, emri));
+        aktivitetet.add(new Aktivitet(dita, f, m, emri));
     }
 
     public void shfaqJaven() {
         for (int d = 0; d < DITET.length; d++) {
             System.out.println("\n--- " + DITET[d] + " ---");
             final int dita = d;
-            aktivitetet.stream()
-                    .filter(a -> a.dita == dita)
-                    .sorted((x, y) -> x.fillimi - y.fillimi)
-                    .forEach(a -> System.out.printf("%02d:00 - %02d:00  %s%n",
-                            a.fillimi, a.mbarimi, a.emri));
+            List<Aktivitet> ditaAkt = new ArrayList<>();
+            for (Aktivitet a : aktivitetet) {
+                if (a.dita == dita) {
+                    ditaAkt.add(a);
+                }
+            }
+            ditaAkt.sort((x, y) -> x.fillimi - y.fillimi);
+            if (ditaAkt.isEmpty()) {
+                System.out.println("Nuk ka aktivitete.");
+            }
+            for (Aktivitet a : ditaAkt) {
+                System.out.println(neOre(a.fillimi) + " - " + neOre(a.mbarimi) + "  " + a.emri);
+            }
         }
     }
 
-    public int totali(String emri) {
-        int ore = 0;
+    public double totali(String emri) {
+        int minuta = 0;
         for (Aktivitet a : aktivitetet) {
             if (a.emri.equalsIgnoreCase(emri)) {
-                ore += a.mbarimi - a.fillimi;
+                minuta += a.mbarimi - a.fillimi;
             }
         }
-        return ore;
+        return minuta / 60.0;
     }
 
     public static void main(String[] args) {
         OrariJavor orari = new OrariJavor();
 
-        for (int d = 0; d < 5; d++) {
-            orari.shto(d, 8, 14, "Mesimi");
-            orari.shto(d, 14, 16, "Pushimi");
-            orari.shto(d, 16, 18, "Detyrat");
-            orari.shto(d, 18, 20, "Argetimi");
-        }
-        orari.shto(5, 10, 12, "Sporti");
-        orari.shto(5, 14, 18, "Argetimi");
-        orari.shto(6, 10, 14, "Pushimi");
-        orari.shto(6, 17, 19, "Mesimi");
+        orari.shto(0, "09:00", "10:30", "Mesimi");
+        orari.shto(0, "11:15", "13:30", "Mesimi");
+        orari.shto(0, "14:30", "16:00", "Mesimi");
+        orari.shto(0, "16:00", "17:30", "Mesimi");
+
+        orari.shto(1, "14:00", "15:30", "Mesimi");
+        orari.shto(1, "15:30", "17:00", "Mesimi");
+        orari.shto(1, "17:00", "18:30", "Mesimi");
+
+        orari.shto(2, "12:00", "13:30", "Mesimi");
+        orari.shto(2, "14:00", "15:30", "Mesimi");
+        orari.shto(2, "18:00", "19:30", "Mesimi");
+
+        orari.shto(3, "10:30", "12:00", "Mesimi");
+        orari.shto(3, "13:00", "14:30", "Mesimi");
 
         orari.shfaqJaven();
 
-        System.out.println("\n--- Totali javor ---");
-        for (String emri : new String[]{"Mesimi", "Detyrat", "Pushimi", "Argetimi", "Sporti"}) {
-            System.out.println(emri + ": " + orari.totali(emri) + " ore");
-        }
+        System.out.println("\nTotali i mesimit: " + orari.totali("Mesimi") + " ore");
     }
 }
-
